@@ -1,0 +1,22 @@
+Third-party dependencies (non-exhaustive):
+
+Backend:
+- FastAPI (MIT)
+- SQLAlchemy (MIT)
+- Alembic (MIT)
+- psycopg (LGPL with exceptions)
+- PyJWT (MIT)
+- pwdlib (MIT)
+
+Frontend:
+- Vue (MIT)
+- Vue Router (MIT)
+- Pinia (MIT)
+- Axios (MIT)
+- Vite (MIT)
+
+Containers:
+- PostgreSQL official image (PostgreSQL license)
+- Nginx official image (2-clause BSD-like)
+
+Please review each dependency's official license text before production use.

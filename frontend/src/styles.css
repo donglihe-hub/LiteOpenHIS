@@ -1,0 +1,156 @@
+:root {
+  --bg: #f1f5f9;
+  --panel: #ffffff;
+  --text: #172033;
+  --accent: #0f766e;
+  --accent-2: #155e75;
+  --danger: #b91c1c;
+  --line: #d1d9e6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at top right, #d6f0ea 0%, var(--bg) 42%);
+}
+
+.layout {
+  min-height: 100vh;
+}
+
+.topbar {
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(95deg, #0f766e 0%, #155e75 100%);
+  color: #fff;
+}
+
+.brand {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: calc(100vh - 64px);
+}
+
+.sidebar {
+  padding: 16px;
+  border-right: 1px solid var(--line);
+  background: #fbfdff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: #11304e;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.nav-link.router-link-active {
+  background: #d1faf5;
+  border-color: #a7f3d0;
+  font-weight: 600;
+}
+
+.content {
+  padding: 20px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #b9c4d5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.btn {
+  border: none;
+  background: var(--accent);
+  color: white;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn.secondary {
+  background: var(--accent-2);
+}
+
+.btn.danger {
+  background: var(--danger);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  padding: 10px;
+}
+
+.userbox {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.error {
+  color: var(--danger);
+  margin-top: 8px;
+}
+
+.success {
+  color: #047857;
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .container {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

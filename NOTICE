@@ -1,0 +1,6 @@
+LiteHIS is an independently rebuilt demonstration project.
+
+This project intentionally does not include upstream vendor logos, watermarks,
+or branded marketing assets from the original OpenHIS example repository.
+
+The implementation is newly written for a simplified outpatient workflow demo.
