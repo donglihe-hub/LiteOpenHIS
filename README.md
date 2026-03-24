@@ -1,7 +1,12 @@
 # LiteHIS (Python 门诊闭环示例)
 
-LiteHIS 是一个轻量级 Python HIS 示例项目，覆盖门诊核心闭环：
+LiteHIS 是一个轻量级 Python HIS 示例项目，覆盖门诊核心闭环并提供核心模块 CRUD：
 
+- 患者信息增删改查（CRUD）
+- 挂号/就诊/诊断增删改查（CRUD）
+- 处方增删改查（CRUD）
+- 收费回执增删改查（CRUD）
+- 用户与角色增删改查（CRUD）
 - 挂号
 - 就诊诊断
 - 处方
@@ -51,14 +56,15 @@ bash scripts/reset.sh
 前缀：`/api/v1`
 
 - `POST /auth/login`
-- `GET/POST /patients`
-- `GET/POST /visits`
-- `POST /visits/{id}/diagnosis`
-- `GET/POST /prescriptions`
+- `GET/POST/PUT/DELETE /patients`（`PUT/DELETE` 需 id）
+- `GET/POST/PUT/DELETE /visits`（`PUT/DELETE` 需 id）
+- `GET/POST/PUT/DELETE /visits/{id}/diagnosis`
+- `GET/POST/PUT/DELETE /prescriptions`（`PUT/DELETE` 需 id）
 - `POST /billing/checkout`
-- `GET /billing/receipts/{id}`
-- `GET /admin/roles`
-- `GET/POST /admin/users`
+- `GET/PUT/DELETE /billing/receipts/{id}`
+- `GET /billing/receipts`
+- `GET/POST/PUT/DELETE /admin/roles`（`PUT/DELETE` 需 id）
+- `GET/POST/PUT/DELETE /admin/users`（`PUT/DELETE` 需 id）
 
 ## 5. 数据模型
 

@@ -26,6 +26,16 @@ class RoleOut(BaseModel):
     description: str
 
 
+class RoleCreate(BaseModel):
+    name: str
+    description: str = ''
+
+
+class RoleUpdate(BaseModel):
+    name: str
+    description: str = ''
+
+
 class UserOut(BaseModel):
     id: int
     username: str
@@ -40,7 +50,21 @@ class UserCreate(BaseModel):
     roles: list[str] = Field(default_factory=list)
 
 
+class UserUpdate(BaseModel):
+    full_name: str
+    password: str | None = None
+    roles: list[str] = Field(default_factory=list)
+
+
 class PatientCreate(BaseModel):
+    mrn: str
+    full_name: str
+    gender: str
+    birth_date: date
+    phone: str = ''
+
+
+class PatientUpdate(BaseModel):
     mrn: str
     full_name: str
     gender: str
@@ -64,6 +88,14 @@ class VisitCreate(BaseModel):
     department: str
     doctor_name: str
     chief_complaint: str = ''
+
+
+class VisitUpdate(BaseModel):
+    patient_id: int
+    department: str
+    doctor_name: str
+    chief_complaint: str = ''
+    status: VisitStatus
 
 
 class VisitOut(BaseModel):
@@ -122,6 +154,10 @@ class PrescriptionOut(BaseModel):
 
 class CheckoutRequest(BaseModel):
     visit_id: int
+    payment_method: str = 'cash'
+
+
+class ReceiptUpdate(BaseModel):
     payment_method: str = 'cash'
 
 

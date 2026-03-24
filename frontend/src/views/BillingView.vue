@@ -1,31 +1,43 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import client from '../api/client'
+import { useToast } from '../composables/useToast'
 
 const visits = ref([])
+const receipts = ref([])
+const toast = useToast()
 const visitId = ref('')
 const payMethod = ref('cash')
 const invoiceId = ref('')
 const error = ref('')
 const receipt = ref(null)
+const updateMethod = ref('cash')
+const isCheckingOut = ref(false)
+const isUpdatingReceipt = ref(false)
 
 async function load() {
-  const res = await client.get('/api/v1/visits')
-  visits.value = res.data
+  const [vRes, rRes] = await Promise.all([client.get('/api/v1/visits'), client.get('/api/v1/billing/receipts')])
+  visits.value = vRes.data
+  receipts.value = rRes.data
 }
 
 async function checkout() {
   error.value = ''
   receipt.value = null
+  isCheckingOut.value = true
   try {
     const resp = await client.post('/api/v1/billing/checkout', {
       visit_id: Number(visitId.value),
       payment_method: payMethod.value
     })
     receipt.value = resp.data
+    toast.success('收费成功')
     await load()
   } catch (err) {
     error.value = err?.response?.data?.detail || '收费失败'
+    toast.error(error.value)
+  } finally {
+    isCheckingOut.value = false
   }
 }
 
@@ -35,6 +47,43 @@ async function fetchReceipt() {
   }
   const res = await client.get('/api/v1/billing/receipts/' + invoiceId.value)
   receipt.value = res.data
+}
+
+async function updateReceiptMethod(id) {
+  error.value = ''
+  if (!id) {
+    return
+  }
+  isUpdatingReceipt.value = true
+  try {
+    const res = await client.put('/api/v1/billing/receipts/' + id, { payment_method: updateMethod.value })
+    receipt.value = res.data
+    toast.success('支付方式已更新')
+    await load()
+  } catch (err) {
+    error.value = err?.response?.data?.detail || '更新回执失败'
+    toast.error(error.value)
+  } finally {
+    isUpdatingReceipt.value = false
+  }
+}
+
+async function deleteReceipt(id) {
+  error.value = ''
+  if (!window.confirm('确认删除该回执？')) {
+    return
+  }
+  try {
+    await client.delete('/api/v1/billing/receipts/' + id)
+    if (receipt.value?.invoice_id === id) {
+      receipt.value = null
+    }
+    toast.success('回执已删除')
+    await load()
+  } catch (err) {
+    error.value = err?.response?.data?.detail || '删除回执失败'
+    toast.error(error.value)
+  }
 }
 
 onMounted(load)
@@ -54,12 +103,12 @@ onMounted(load)
         <option value="wechat">微信</option>
       </select>
     </div>
-    <button class="btn" style="margin-top: 10px" @click="checkout">确认收费</button>
+    <button class="btn" style="margin-top: 10px" :disabled="isCheckingOut" @click="checkout">{{ isCheckingOut ? '提交中...' : '确认收费' }}</button>
     <div class="error" v-if="error">{{ error }}</div>
   </section>
 
   <section class="card">
-    <h3>就诊状态总览</h3>
+    <h3>回执与就诊状态</h3>
     <div style="display: flex; gap: 8px; margin-bottom: 10px;">
       <input v-model="invoiceId" placeholder="输入发票ID查询回执" />
       <button class="btn secondary" @click="fetchReceipt">查询回执</button>
@@ -71,6 +120,34 @@ onMounted(load)
           <td>{{ v.id }}</td>
           <td>{{ v.patient_id }}</td>
           <td>{{ v.status }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h3>回执列表</h3>
+    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+      <select v-model="updateMethod">
+        <option value="cash">现金</option>
+        <option value="card">银行卡</option>
+        <option value="wechat">微信</option>
+      </select>
+      <span>用于“更新支付方式”</span>
+    </div>
+    <table class="table">
+      <thead><tr><th>发票ID</th><th>就诊ID</th><th>总金额</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr v-for="r in receipts" :key="r.invoice_id">
+          <td>{{ r.invoice_id }}</td>
+          <td>{{ r.visit_id }}</td>
+          <td>{{ r.total_amount }}</td>
+          <td>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn secondary" :disabled="isUpdatingReceipt" @click="updateReceiptMethod(r.invoice_id)">{{ isUpdatingReceipt ? '提交中...' : '更新支付方式' }}</button>
+              <button class="btn danger" @click="deleteReceipt(r.invoice_id)">删除回执</button>
+            </div>
+          </td>
         </tr>
       </tbody>
     </table>

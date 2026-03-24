@@ -104,6 +104,11 @@ textarea {
   cursor: pointer;
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn.secondary {
   background: var(--accent-2);
 }

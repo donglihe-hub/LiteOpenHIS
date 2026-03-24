@@ -1,15 +1,37 @@
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import require_roles
 from app.models import Invoice, InvoiceItem, Payment, Prescription, PrescriptionItem, Visit, VisitStatus
-from app.schemas import CheckoutRequest, ReceiptOut
+from app.schemas import CheckoutRequest, ReceiptOut, ReceiptUpdate
 
 router = APIRouter(prefix='/billing', tags=['billing'])
+
+
+def _to_receipt(db: Session, invoice: Invoice) -> ReceiptOut:
+    items = db.scalars(select(InvoiceItem).where(InvoiceItem.invoice_id == invoice.id)).all()
+    payments = db.scalars(select(Payment).where(Payment.invoice_id == invoice.id)).all()
+    return ReceiptOut(
+        invoice_id=invoice.id,
+        visit_id=invoice.visit_id,
+        total_amount=invoice.total_amount,
+        paid_at=invoice.paid_at,
+        items=[{'description': i.description, 'amount': i.amount} for i in items],
+        payments=[{'method': p.method, 'amount': p.amount, 'paid_at': p.paid_at} for p in payments],
+    )
+
+
+@router.get('/receipts', response_model=list[ReceiptOut])
+def list_receipts(
+    db: Session = Depends(get_db),
+    _: object = Depends(require_roles('cashier', 'doctor', 'admin')),
+):
+    invoices = db.scalars(select(Invoice).order_by(Invoice.id.desc())).all()
+    return [_to_receipt(db, invoice) for invoice in invoices]
 
 
 @router.post('/checkout', response_model=ReceiptOut, status_code=status.HTTP_201_CREATED)
@@ -61,17 +83,7 @@ def checkout(
     db.commit()
     db.refresh(invoice)
 
-    invoice_items = db.scalars(select(InvoiceItem).where(InvoiceItem.invoice_id == invoice.id)).all()
-    payments = db.scalars(select(Payment).where(Payment.invoice_id == invoice.id)).all()
-
-    return ReceiptOut(
-        invoice_id=invoice.id,
-        visit_id=invoice.visit_id,
-        total_amount=invoice.total_amount,
-        paid_at=invoice.paid_at,
-        items=[{'description': i.description, 'amount': i.amount} for i in invoice_items],
-        payments=[{'method': p.method, 'amount': p.amount, 'paid_at': p.paid_at} for p in payments],
-    )
+    return _to_receipt(db, invoice)
 
 
 @router.get('/receipts/{invoice_id}', response_model=ReceiptOut)
@@ -83,15 +95,44 @@ def get_receipt(
     invoice = db.get(Invoice, invoice_id)
     if not invoice:
         raise HTTPException(status_code=404, detail='Receipt not found')
+    return _to_receipt(db, invoice)
 
-    items = db.scalars(select(InvoiceItem).where(InvoiceItem.invoice_id == invoice.id)).all()
-    payments = db.scalars(select(Payment).where(Payment.invoice_id == invoice.id)).all()
 
-    return ReceiptOut(
-        invoice_id=invoice.id,
-        visit_id=invoice.visit_id,
-        total_amount=invoice.total_amount,
-        paid_at=invoice.paid_at,
-        items=[{'description': i.description, 'amount': i.amount} for i in items],
-        payments=[{'method': p.method, 'amount': p.amount, 'paid_at': p.paid_at} for p in payments],
-    )
+@router.put('/receipts/{invoice_id}', response_model=ReceiptOut)
+def update_receipt(
+    invoice_id: int,
+    payload: ReceiptUpdate,
+    db: Session = Depends(get_db),
+    _: object = Depends(require_roles('cashier', 'admin')),
+):
+    invoice = db.get(Invoice, invoice_id)
+    if not invoice:
+        raise HTTPException(status_code=404, detail='Receipt not found')
+
+    payment = db.scalar(select(Payment).where(Payment.invoice_id == invoice_id).order_by(Payment.id.desc()))
+    if payment:
+        payment.method = payload.payment_method
+    else:
+        db.add(Payment(invoice_id=invoice_id, method=payload.payment_method, amount=invoice.total_amount))
+    db.commit()
+    db.refresh(invoice)
+    return _to_receipt(db, invoice)
+
+
+@router.delete('/receipts/{invoice_id}', status_code=status.HTTP_204_NO_CONTENT)
+def delete_receipt(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    _: object = Depends(require_roles('cashier', 'admin')),
+):
+    invoice = db.get(Invoice, invoice_id)
+    if not invoice:
+        raise HTTPException(status_code=404, detail='Receipt not found')
+
+    visit = db.get(Visit, invoice.visit_id)
+    db.execute(delete(Payment).where(Payment.invoice_id == invoice_id))
+    db.execute(delete(InvoiceItem).where(InvoiceItem.invoice_id == invoice_id))
+    db.delete(invoice)
+    if visit and visit.status == VisitStatus.paid:
+        visit.status = VisitStatus.prescribed
+    db.commit()
